@@ -26,7 +26,7 @@ Mod の設定項目は各 `mods/<mod>/.claude-plugin/plugin.json` の `userConfi
 
 ## ai-usage-hub
 
-Claude、Codex、Grok、Gemini、Devin の使用率とリセット時刻をパネルに表示します。Claude のセッション情報と外部 collector の結果を使います。
+Claude、Codex、Grok、Gemini、Devin の使用率とリセットまでの残り時間をパネルに表示します。枠ごとに1行（名前・使用率・バー・残り時間）で並ぶので、5社分が細いパネルに収まります。Claude のセッション情報と外部 collector の結果を使います。
 
 - コマンド: `/usage-hub`。起動時にもパネルを開き、5分おきに取得します。
 - 必要なもの: Node.js と、各サービスの使用率を集める collector が別途必要です。collector とそのログイン処理はこのリポジトリには含まれません。

@@ -1,6 +1,6 @@
 import { expect, mock, test } from 'claude-code/testing'
 import type { On, SessionUsage } from 'claude-code'
-import { barColor, buildCards, devinRows, geminiRows, parseUsage, recommend, resetLabel, retainCard, svgBar, textBar, timeLabel } from './usage'
+import { barColor, buildCards, devinRows, geminiRows, parseUsage, recommend, resetLabel, shortReset, retainCard, svgBar, textBar, timeLabel } from './usage'
 
 const NOW = Date.parse('2026-10-15T07:00:00Z')
 const RESET = '2026-10-21T00:14:00Z'
@@ -318,4 +318,12 @@ test('slow collection leaves the pane drawable and prevents overlapping refreshe
   expect(await ui.find({ type: 'Text', text: '取得中…' })).toBe(undefined)
   expect(await ui.find({ type: 'Text', text: '45%' })).toBeDefined()
   await ui.unmount()
+})
+
+test('1行用の残り時間は時刻を省く', () => {
+  expect(shortReset(new Date(NOW + 2 * 3_600_000 + 25 * 60_000).toISOString(), NOW)).toBe('あと2h25m')
+  expect(shortReset(new Date(NOW + 3 * 86_400_000).toISOString(), NOW)).toBe('あと3日')
+  expect(shortReset(new Date(NOW).toISOString(), NOW)).toBe('リセット待ち')
+  expect(shortReset('bad-date', NOW)).toBe('')
+  expect(textBar(50, 10)).toBe('█'.repeat(5) + '░'.repeat(5))
 })

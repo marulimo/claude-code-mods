@@ -1,7 +1,7 @@
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register } from 'claude-code'
 import type { HubState } from '../types'
-import { barColor, buildCards, parseUsage, recommend, resetLabel, retainCard, svgBar, textBar, timeLabel } from './usage'
+import { barColor, buildCards, parseUsage, recommend, retainCard, shortReset, svgBar, textBar, timeLabel } from './usage'
 
 const PANE = 'ai-usage-hub'
 const hub = atom({ plugin: 'ai-usage-hub', key: 'hub' } as const, {
@@ -84,34 +84,35 @@ export const register: Register = on => {
     const state = await read($, hub)
     const advice = recommend(state.cards)
     return (
-      <Box flexDirection="column" gap={1}>
-        <Text bold>AI Usage Hub</Text>
-        <Text dimColor>最終更新 {state.updatedAt === null ? '--:--' : timeLabel(state.updatedAt)}</Text>
-        <Button key="refresh" label="更新" onPress={() => { void collect($) }} />
-        {state.collecting && <Text dimColor>取得中…</Text>}
+      <Box flexDirection="column">
+        <Box flexDirection="row" gap={1} alignItems="center">
+          <Text bold>AI Usage Hub</Text>
+          <Text dimColor>{state.collecting ? '取得中…' : `${state.updatedAt === null ? '--:--' : timeLabel(state.updatedAt)} 更新`}</Text>
+          <Button key="refresh" label="更新" onPress={() => { void collect($) }} />
+        </Box>
         {state.cards.map(card => (
           <Box key={card.name} flexDirection="column" borderStyle="round" borderColor={card.color} paddingX={1}>
-            <Text bold color={card.color}>{card.name}</Text>
-            {card.context !== undefined && <Text dimColor>Context {card.context}%</Text>}
+            <Box flexDirection="row" gap={1}>
+              <Text bold color={card.color}>{card.name}</Text>
+              {card.context !== undefined && <Text dimColor>Context {card.context}%</Text>}
+              {card.failedAt !== undefined && <Text dimColor>取得失敗 {timeLabel(card.failedAt)}</Text>}
+            </Box>
             {card.rows.map(row => (
-              <Box flexDirection="column">
+              <Box key={row.label} flexDirection="row" flexWrap="wrap" gap={1} alignItems="center">
                 <Text>{row.label}</Text>
-                {row.used === null ? <Text dimColor>{row.state || card.note || 'データなし'}</Text> : (
-                  <Box flexDirection="column">
-                    <Text bold color={card.color}>{row.used}%</Text>
-                    {e.surface === 'terminal' ? (
-                      <Text color={barColor(row.used, card.color)}>{textBar(row.used)}</Text>
-                    ) : (() => {
-                      const { Svg } = $.ui.resolve(e)
-                      return <Svg source={svgBar(row.used, card.color)} alt={`${row.used}% 使用`} height={10} />
-                    })()}
-                    {!!row.reset && <Text dimColor>{resetLabel(row.reset, state.now)}</Text>}
-                  </Box>
-                )}
+                {row.used === null ? <Text dimColor>{row.state || card.note || 'データなし'}</Text> : (<Box flexDirection="row" gap={1} alignItems="center">
+                  <Text bold color={card.color}>{row.used}%</Text>
+                  {e.surface === 'terminal' ? (
+                    <Text color={barColor(row.used, card.color)}>{textBar(row.used, 10)}</Text>
+                  ) : (() => {
+                    const { Svg } = $.ui.resolve(e)
+                    return <Svg source={svgBar(row.used, card.color)} alt={`${row.used}% 使用`} width={60} height={8} />
+                  })()}
+                  {!!row.reset && <Text dimColor>{shortReset(row.reset, state.now)}</Text>}
+                </Box>)}
               </Box>
             ))}
-            {!!card.note && <Text dimColor>{card.note}</Text>}
-            {card.failedAt !== undefined && <Text dimColor>取得失敗 {timeLabel(card.failedAt)}</Text>}
+            {!!card.note && card.rows.some(row => row.used !== null) && <Text dimColor>{card.note}</Text>}
           </Box>
         ))}
         {advice !== null && <Text>おすすめ: {advice}</Text>}

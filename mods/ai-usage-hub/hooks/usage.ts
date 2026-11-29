@@ -153,9 +153,22 @@ export function barColor(used: number, color: string): string {
   return used >= 80 ? '#ef4444' : color
 }
 
-export function textBar(used: number): string {
-  const filled = Math.round(Math.min(100, Math.max(0, used)) / 5)
-  return '█'.repeat(filled) + '░'.repeat(20 - filled)
+export function textBar(used: number, cells = 20): string {
+  const filled = Math.round(Math.min(100, Math.max(0, used)) / 100 * cells)
+  return '█'.repeat(filled) + '░'.repeat(cells - filled)
+}
+
+// 1行に収める用。時刻は省いて残りだけ出す
+export function shortReset(reset: string | null | undefined, now: number): string {
+  const end = Date.parse(reset ?? '')
+  if (!Number.isFinite(end)) return ''
+  const remaining = Math.max(0, end - now)
+  if (remaining === 0) return 'リセット待ち'
+  if (remaining < 86_400_000) {
+    const minutes = Math.ceil(remaining / 60_000)
+    return `あと${Math.floor(minutes / 60)}h${minutes % 60}m`
+  }
+  return `あと${Math.floor(remaining / 86_400_000)}日`
 }
 
 export function svgBar(used: number, color: string): string {
